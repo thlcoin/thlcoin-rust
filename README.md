@@ -49,7 +49,7 @@ Every endpoint in the web-role API docs (`/api/v2`):
 
 ```toml
 [dependencies]
-thlcoin = { git = "https://github.com/thlcoin/thlcoin-rust" }
+thlcoin = "0.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 

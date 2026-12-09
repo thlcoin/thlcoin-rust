@@ -90,10 +90,10 @@ pub(crate) mod num {
     use serde::{Serializer, ser::Error};
 
     pub fn serialize<S: Serializer>(d: &Decimal, s: S) -> Result<S::Ok, S::Error> {
-        if d.fract().is_zero()
-            && let Some(i) = d.to_i64()
-        {
-            return s.serialize_i64(i);
+        if d.fract().is_zero() {
+            if let Some(i) = d.to_i64() {
+                return s.serialize_i64(i);
+            }
         }
         let f = d
             .to_f64()

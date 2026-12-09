@@ -204,9 +204,7 @@ impl ListOrders {
         if self.page == Some(0) {
             return Err(Error::InvalidRequest("page starts at 1".into()));
         }
-        if let Some(l) = self.limit
-            && !(1..=100).contains(&l)
-        {
+        if self.limit.is_some_and(|l| !(1..=100).contains(&l)) {
             return Err(Error::InvalidRequest(
                 "limit must be between 1 and 100".into(),
             ));
