@@ -1,0 +1,29 @@
+[package]
+name = "thlcoin"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Unofficial async client for the THL Coin web API v2: buy/sell THL, slip upload, webhook verification"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/thlcoin/thlcoin-rust"
+keywords = ["thlcoin", "thl", "payments", "api-client"]
+categories = ["api-bindings", "finance"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["serde", "std"] }
+hex = "0.4"
+hmac = "0.12"
+reqwest = { version = "0.13", features = ["json", "multipart", "query"] }
+rust_decimal = { version = "1.43", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+tokio = { version = "1", features = ["fs"] }
+url = "2"
+
+[dev-dependencies]
+rust_decimal = { version = "1.43", features = ["macros"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+wiremock = "0.6"
