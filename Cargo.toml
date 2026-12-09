@@ -1,6 +1,6 @@
 [package]
 name = "thlcoin"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Unofficial async client for the THL Coin web API v2: buy/sell THL, slip upload, webhook verification"
