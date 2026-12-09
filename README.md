@@ -1,5 +1,10 @@
 # thlcoin-rust
 
+[![crates.io](https://img.shields.io/crates/v/thlcoin.svg)](https://crates.io/crates/thlcoin)
+[![docs.rs](https://img.shields.io/docsrs/thlcoin)](https://docs.rs/thlcoin)
+[![MSRV](https://img.shields.io/crates/msrv/thlcoin)](https://crates.io/crates/thlcoin)
+[![license](https://img.shields.io/crates/l/thlcoin.svg)](LICENSE)
+
 Unofficial async Rust client for the **THL Coin API v2** (`web` role): open buy orders (deposits), upload transfer slips for automatic verification, open sell orders (withdrawals to a bank account), and verify webhook signatures.
 
 - Every amount is a [`Decimal`](https://docs.rs/rust_decimal), never `f64`.
