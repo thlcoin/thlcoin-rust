@@ -135,7 +135,12 @@ string_enum! {
         ChainNotEnabled => "CHAIN_NOT_ENABLED",
         WalletOwnerLoginRequired => "WALLET_OWNER_LOGIN_REQUIRED",
         Trc20FeeUnavailable => "TRC20_FEE_UNAVAILABLE",
+        /// The payer's account is banned: refused on `POST /buy`, or the order is
+        /// cancelled when the slip shows a banned sender.
         SenderAccountBanned => "SENDER_ACCOUNT_BANNED",
+        /// This account must send `senderBank` and `senderAccount` with every buy
+        /// (see [`BuyRequest::sender`](crate::BuyRequest::sender)).
+        SenderRequired => "SENDER_REQUIRED",
         /// Today's volume for this account plus this order exceeds the daily cap.
         VolumeCapExceeded => "VOLUME_CAP_EXCEEDED",
         /// Orders for this bank are closed right now (schedule or slip checker outage).

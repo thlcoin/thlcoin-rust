@@ -15,7 +15,7 @@
 //!
 //! ```
 //! # let secret = b"whsec";
-//! # let raw_body = br#"{"event":"order.completed","order":{"orderId":"1","status":"completed"}}"#;
+//! # let raw_body = br#"{"event":"order.completed","order":{"orderId":"1","type":"buy","status":"completed"}}"#;
 //! # let header = thlcoin::webhook::sign(secret, raw_body);
 //! let event = thlcoin::webhook::parse(secret, raw_body, Some(&header))?;
 //! if event.is_credit() {
@@ -95,9 +95,16 @@ pub struct WebhookEvent {
 }
 
 impl WebhookEvent {
-    /// `true` for `order.completed`, the only event that moves money.
+    /// `true` when a **buy** order completed: THL was credited to your wallet,
+    /// so credit your customer, once per `order_id`.
+    ///
+    /// A completed sell also arrives as `order.completed` but is a withdrawal
+    /// paid out, so this is `false` for it. It is also `false` when the payload
+    /// has no `type`: look the order up with
+    /// [`Client::find_order`](crate::Client::find_order) before crediting.
     pub fn is_credit(&self) -> bool {
         self.event == WebhookEventType::OrderCompleted
+            && self.order.order_type.as_deref() == Some("buy")
     }
 }
 

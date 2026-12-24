@@ -233,6 +233,24 @@ async fn create_buy_error_codes() {
 }
 
 #[tokio::test]
+async fn create_buy_sender_required() {
+    let (server, client) = setup().await;
+    Mock::given(path("/api/v2/buy"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "message": "'senderBank' and 'senderAccount' are required for buy orders on this account",
+            "code": "SENDER_REQUIRED"
+        })))
+        .mount(&server)
+        .await;
+    let e = client
+        .create_buy(&BuyRequest::new(dec!(100)))
+        .await
+        .unwrap_err();
+    assert_eq!(e.code(), Some(&ErrorCode::SenderRequired));
+    assert_eq!(e.code().unwrap().as_str(), "SENDER_REQUIRED");
+}
+
+#[tokio::test]
 async fn create_buy_local_validation() {
     let (server, client) = setup().await;
     let bad = [
@@ -361,6 +379,26 @@ async fn confirm_slip_verdicts_on_400_are_ok() {
             ConfirmOutcome::Cancelled,
             ErrorCode::SenderAccountMismatch,
         ),
+        // The docs say a banned sender cancels the order but show no body:
+        // it must read as cancelled with or without the flag.
+        (
+            400,
+            json!({
+                "message": "x", "slipUrl": "/s", "verified": false, "cancelled": true,
+                "error_code": "SENDER_ACCOUNT_BANNED", "error_message": "x", "remark": "x"
+            }),
+            ConfirmOutcome::Cancelled,
+            ErrorCode::SenderAccountBanned,
+        ),
+        (
+            400,
+            json!({
+                "message": "x", "slipUrl": "/s", "verified": false,
+                "error_code": "SENDER_ACCOUNT_BANNED", "error_message": "x", "remark": "x"
+            }),
+            ConfirmOutcome::Cancelled,
+            ErrorCode::SenderAccountBanned,
+        ),
         (
             200,
             json!({
@@ -470,6 +508,8 @@ async fn get_order() {
         o.customer_bank.as_ref().unwrap().account_name.as_deref(),
         Some("B")
     );
+    // The documented buy order has no refer_id; it must still decode.
+    assert_eq!(o.refer_id, None);
     assert_eq!(o.all_slip_urls().len(), 2);
     assert_eq!(
         o.extra.get("slipUrl2").and_then(|v| v.as_str()),

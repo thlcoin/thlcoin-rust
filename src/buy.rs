@@ -27,7 +27,9 @@ pub const MAX_SENDER_FIELD_LEN: usize = 64;
 /// Body of `POST /api/v2/buy`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct BuyRequest {
-    /// THL to buy (> 0; server caps a single order at 100,000 THB).
+    /// THL to buy. The server enforces a minimum of 100 THB
+    /// (`BUY_AMOUNT_BELOW_MIN`) and a maximum of 100,000 THB
+    /// (`AMOUNT_ABOVE_MAX`) per order; only `> 0` is checked locally.
     #[serde(rename = "amountThl", serialize_with = "crate::model::num::serialize")]
     pub amount_thl: Decimal,
     /// Your own reference (≤ 128 chars), echoed in every webhook.
@@ -60,6 +62,9 @@ impl BuyRequest {
 
     /// Declares who will pay. The slip's sender is then checked against it
     /// and a mismatch cancels the order (`SENDER_ACCOUNT_MISMATCH`).
+    ///
+    /// Optional for most accounts; where it is mandatory, leaving it out
+    /// fails with `SENDER_REQUIRED`.
     pub fn sender(
         mut self,
         bank_code: impl Into<String>,
@@ -130,6 +135,7 @@ pub struct Order {
     #[serde(rename = "type", default)]
     pub order_type: Option<String>,
     pub status: OrderStatus,
+    /// Not listed in the docs for buy orders; `None` when the server omits it.
     #[serde(rename = "refer_id", default)]
     pub refer_id: Option<String>,
     #[serde(default)]
@@ -298,7 +304,9 @@ pub struct ConfirmResponse {
     /// For `DUPLICATE_SLIP`: the order that used this slip first.
     #[serde(default)]
     pub duplicate_order_id: Option<String>,
-    /// Order was cancelled automatically (`SENDER_ACCOUNT_MISMATCH`).
+    /// The server's `cancelled` flag, as sent. Prefer
+    /// [`ConfirmResponse::outcome`], which also recognises the error codes
+    /// that cancel an order.
     #[serde(default)]
     pub cancelled: bool,
     /// Waiting on an automatic re-check or staff; do not re-upload.
@@ -320,7 +328,8 @@ pub enum ConfirmOutcome {
     Verifying,
     /// Sent to staff (provider outage or unreadable slip in a batch). Do not re-upload.
     PendingReview,
-    /// Order was cancelled (sender mismatch). Open a new order if needed.
+    /// Order was cancelled (sender mismatch or banned sender account). Do not
+    /// re-upload; open a new order if needed.
     Cancelled,
     /// Slip did not pass (status `rejected`); upload a new one.
     Rejected,
@@ -336,6 +345,13 @@ impl ConfirmResponse {
             ConfirmOutcome::Verifying
         } else if self.pending_review {
             ConfirmOutcome::PendingReview
+        } else if matches!(
+            self.error_code,
+            Some(ErrorCode::SenderAccountMismatch | ErrorCode::SenderAccountBanned)
+        ) {
+            // Documented to cancel the order, but the docs show no body for
+            // the banned case, so do not depend on `cancelled` being there.
+            ConfirmOutcome::Cancelled
         } else {
             ConfirmOutcome::Rejected
         }
@@ -366,7 +382,10 @@ impl Client {
     /// `POST /api/v2/buy` — opens a buy order and returns the account to pay.
     ///
     /// There is no idempotency key for buys: on a timeout, look for the order
-    /// (e.g. by `refer_id` in [`Client::list_orders`]) before retrying.
+    /// in [`Client::list_orders`] (newest first) before retrying. Match on
+    /// `amount_thl`, `created_at` and, if you declared one, `sender`: the docs
+    /// do not list `refer_id` among the fields of a buy order, so
+    /// [`Order::refer_id`] may be `None` even when you sent one.
     pub async fn create_buy(&self, req: &BuyRequest) -> Result<BuyOrderCreated> {
         req.validate()?;
         self.send(self.request(Method::POST, &["buy"]).json(req))

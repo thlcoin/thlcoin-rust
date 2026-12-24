@@ -75,7 +75,7 @@ fn reopened_completion() {
     let (body, sig) = signed(json!({
         "event": "order.completed",
         "order": {
-            "orderId": "x", "status": "completed", "refer_id": "your-ref-001",
+            "orderId": "x", "type": "buy", "status": "completed", "refer_id": "your-ref-001",
             "amountThl": 200, "receiveThl": 196.6,
             "reopened": true, "reopened_from": "order.cancelled"
         }
@@ -87,6 +87,33 @@ fn reopened_completion() {
         e.order.reopened_from,
         Some(WebhookEventType::OrderCancelled)
     );
+}
+
+#[test]
+fn only_completed_buys_are_credits() {
+    let is_credit = |event: &str, order_type: Option<&str>| {
+        let mut order = json!({ "orderId": "x", "status": "completed", "amountThl": 100 });
+        if let Some(t) = order_type {
+            order["type"] = json!(t);
+        }
+        let (body, sig) = signed(json!({ "event": event, "order": order }));
+        webhook::parse(SECRET, &body, Some(&sig))
+            .unwrap()
+            .is_credit()
+    };
+    assert!(is_credit("order.completed", Some("buy")));
+    // A completed sell is a withdrawal paid out, not a deposit.
+    assert!(!is_credit("order.completed", Some("sell")));
+    // Unknown type: never assume a deposit.
+    assert!(!is_credit("order.completed", None));
+    for event in [
+        "order.verifying",
+        "order.rejected",
+        "order.cancelled",
+        "order.adjusted",
+    ] {
+        assert!(!is_credit(event, Some("buy")), "{event}");
+    }
 }
 
 #[test]
